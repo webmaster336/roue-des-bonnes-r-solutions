@@ -255,38 +255,36 @@ const radius = 350;
 
 function drawWheel() {
   ctx.clearRect(0, 0, 800, 800);
-  // Contour extérieur façon engrenage
-const teeth = 24;
-const innerRadius = 350;
-const outerRadius = 390;
+  // Engrenage extérieur plein
+  const teeth = 24;
+  const innerRadius = 350;
+  const outerRadius = 390;
 
-ctx.beginPath();
+  ctx.beginPath();
 
-for (let i = 0; i < teeth * 4; i++) {
-  const angle = (i / (teeth * 4)) * Math.PI * 2 - Math.PI / 2;
+  for (let i = 0; i < teeth * 4; i++) {
+    const angle = (i / (teeth * 4)) * Math.PI * 2 - Math.PI / 2;
 
-  const step = i % 4;
-  let r;
+    const step = i % 4;
+    const r = (step === 1 || step === 2)
+      ? outerRadius
+      : innerRadius;
 
-  if (step === 0 || step === 1) {
-    r = outerRadius;
-  } else {
-    r = innerRadius;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   }
 
-  const x = cx + Math.cos(angle) * r;
-  const y = cy + Math.sin(angle) * r;
+  ctx.closePath();
 
-  if (i === 0) ctx.moveTo(x, y);
-  else ctx.lineTo(x, y);
-}
+  ctx.fillStyle = "#737373";
+  ctx.fill();
 
-ctx.closePath();
-ctx.fillStyle = "#111111";
-ctx.fill();
-ctx.strokeStyle = "#737373";
-ctx.lineWidth = 5;
-ctx.stroke();
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 5;
+  ctx.stroke();
 
   for (let i = 0; i < total; i++) {
     const start = rotation + i * slice - Math.PI / 2;
