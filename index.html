@@ -1,0 +1,425 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roue des gains</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-x: hidden;
+}
+
+h1 {
+  text-align: center;
+  font-size: clamp(24px, 5vw, 36px);
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #aaa;
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.wheel-container {
+  position: relative;
+  width: min(85vw, 430px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  cursor: grab;
+}
+
+canvas:active {
+  cursor: grabbing;
+}
+
+.pointer {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: 0;
+  height: 0;
+  border-left: 17px solid transparent;
+  border-right: 17px solid transparent;
+  border-top: 35px solid #fff;
+  filter: drop-shadow(0 2px 4px #000);
+}
+
+.center {
+  position: absolute;
+  width: 19%;
+  height: 19%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #111;
+  border: 5px solid white;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: clamp(10px, 2.5vw, 15px);
+}
+
+button {
+  margin-top: 35px;
+  padding: 17px 38px;
+  border: 2px solid white;
+  background: white;
+  color: #111;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  background: #ccc;
+  transform: scale(1.03);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.hint {
+  color: #888;
+  font-size: 12px;
+  margin-top: 16px;
+}
+
+/* Fenêtre de résultat */
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(0,0,0,.85);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.overlay.active {
+  display: flex;
+}
+
+.result {
+  background: #1d1d1d;
+  border: 1px solid #555;
+  padding: 40px 25px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  border-radius: 12px;
+  animation: appear .35s ease;
+}
+
+.result h2 {
+  font-size: 28px;
+  margin-top: 0;
+}
+
+.result p {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.result strong {
+  color: #f0c77b;
+  display: block;
+  margin-top: 12px;
+}
+
+.result button {
+  margin-top: 20px;
+  width: 100%;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1>ROUE DES GAINS</h1>
+<p class="subtitle">Tentez votre chance !</p>
+
+<div class="wheel-container">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="800" height="800"></canvas>
+  <div class="center">GO !</div>
+</div>
+
+<button id="spinBtn">TOURNER LA ROUE</button>
+<p class="hint">Glissez votre doigt ou votre souris sur la roue pour la faire tourner.</p>
+
+<div class="overlay" id="overlay">
+  <div class="result">
+    <h2>Félicitations !</h2>
+    <p>Vous gagnez</p>
+    <strong id="prize"></strong>
+    <button id="closeBtn">SUPER !</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+
+const gains = [
+  "Boîte de résistances",
+  "E-liquide",
+  "Goodie",
+  "Carte cadeau",
+  "3 pts de fidélité 50ml",
+  "5 pts de fidélité 10ml",
+  "Boîte de résistances",
+  "E-liquide",
+  "Goodie",
+  "Carte cadeau",
+  "3 pts de fidélité 50ml",
+  "5 pts de fidélité 10ml"
+];
+
+const colors = [
+  "#292929",
+  "#484848",
+  "#a77c43",
+  "#292929",
+  "#484848",
+  "#a77c43",
+  "#292929",
+  "#484848",
+  "#a77c43",
+  "#292929",
+  "#484848",
+  "#a77c43"
+];
+
+const total = gains.length;
+const slice = Math.PI * 2 / total;
+
+let rotation = 0;
+let spinning = false;
+let dragging = false;
+let lastAngle = 0;
+let velocity = 0;
+
+const cx = 400;
+const cy = 400;
+const radius = 390;
+
+function drawWheel() {
+  ctx.clearRect(0, 0, 800, 800);
+
+  for (let i = 0; i < total; i++) {
+    const start = rotation + i * slice - Math.PI / 2;
+    const end = start + slice;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + slice / 2);
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 22px Arial";
+
+    const words = gains[i].split(" ");
+    const lines = [];
+    let line = "";
+
+    words.forEach(word => {
+      const test = line ? line + " " + word : word;
+      if (ctx.measureText(test).width > 175) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+    if (line) lines.push(line);
+
+    const lineHeight = 27;
+    lines.forEach((text, index) => {
+      ctx.fillText(
+        text,
+        radius - 30,
+        (index - (lines.length - 1) / 2) * lineHeight
+      );
+    });
+
+    ctx.restore();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 8;
+  ctx.stroke();
+}
+
+drawWheel();
+
+function getPointerAngle(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * 800;
+  const y = (e.clientY - rect.top) / rect.height * 800;
+  return Math.atan2(y - cy, x - cx);
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (spinning) return;
+  dragging = true;
+  velocity = 0;
+  lastAngle = getPointerAngle(e);
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!dragging || spinning) return;
+
+  const angle = getPointerAngle(e);
+  let delta = angle - lastAngle;
+
+  if (delta > Math.PI) delta -= Math.PI * 2;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+
+  rotation += delta;
+  velocity = delta;
+  lastAngle = angle;
+
+  drawWheel();
+});
+
+function stopDragging() {
+  if (!dragging) return;
+  dragging = false;
+
+  if (Math.abs(velocity) > 0.008) {
+    spin(velocity * 0.7);
+  }
+}
+
+canvas.addEventListener("pointerup", stopDragging);
+canvas.addEventListener("pointercancel", stopDragging);
+
+const spinBtn = document.getElementById("spinBtn");
+
+spinBtn.addEventListener("click", () => {
+  if (!spinning) spin();
+});
+
+function spin(initialVelocity = 0) {
+  if (spinning) return;
+
+  spinning = true;
+  spinBtn.disabled = true;
+
+  const extraRotation =
+    (Math.random() * 5 + 6) * Math.PI * 2;
+
+  const startRotation = rotation;
+  const direction = initialVelocity >= 0 ? 1 : -1;
+  const targetRotation = startRotation +
+    direction * extraRotation +
+    (Math.random() * Math.PI * 2);
+
+  const duration = 5000;
+  const startTime = performance.now();
+
+  function animate(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 4);
+
+    rotation = startRotation +
+      (targetRotation - startRotation) * eased;
+
+    drawWheel();
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      rotation = targetRotation;
+      drawWheel();
+      spinning = false;
+      spinBtn.disabled = false;
+      showPrize();
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function showPrize() {
+  const normalized = ((-rotation % (Math.PI * 2)) +
+    Math.PI * 2) % (Math.PI * 2);
+
+  const index = Math.floor(normalized / slice) % total;
+
+  document.getElementById("prize").textContent = gains[index];
+  document.getElementById("overlay").classList.add("active");
+}
+
+document.getElementById("closeBtn").addEventListener("click", () => {
+  document.getElementById("overlay").classList.remove("active");
+});
+</script>
+
+</body>
+</html>
