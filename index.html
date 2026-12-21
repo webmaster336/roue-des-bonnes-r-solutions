@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Roue des bonnes résolutions</title>
+<title>Roue des gains - Legmod47</title>
 
 <style>
 * {
@@ -14,7 +14,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: #111;
+  background: #111111;
   color: white;
   font-family: Arial, sans-serif;
   display: flex;
@@ -50,7 +50,6 @@ canvas {
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 50%;
   cursor: grab;
 }
 
@@ -81,7 +80,7 @@ canvas:active {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: #111;
-  border: 5px solid white;
+  border: 5px solid #737373;
   z-index: 2;
   pointer-events: none;
   display: flex;
@@ -118,6 +117,7 @@ button:disabled {
 .hint {
   color: #888;
   font-size: 12px;
+  text-align: center;
   margin-top: 16px;
 }
 
@@ -128,7 +128,7 @@ button:disabled {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: rgba(0,0,0,.85);
+  background: rgba(0,0,0,.88);
   align-items: center;
   justify-content: center;
   padding: 20px;
@@ -140,29 +140,27 @@ button:disabled {
 
 .result {
   background: #1d1d1d;
-  border: 1px solid #555;
+  border: 2px solid #737373;
   padding: 40px 25px;
   width: 100%;
   max-width: 380px;
   text-align: center;
-  border-radius: 12px;
+  border-radius: 8px;
   animation: appear .35s ease;
 }
 
 .result h2 {
   font-size: 28px;
   margin-top: 0;
+  letter-spacing: 1px;
 }
 
 .result p {
   font-size: 20px;
   line-height: 1.5;
-}
-
-.result strong {
-  color: #f0c77b;
-  display: block;
-  margin-top: 12px;
+  font-weight: bold;
+  color: #d8b487;
+  margin-top: 20px;
 }
 
 .result button {
@@ -185,7 +183,7 @@ button:disabled {
 
 <body>
 
-<h1>ROUE DES BONNES RÉSOLUTIONS</h1>
+<h1>ROUE DES GAINS</h1>
 <p class="subtitle">Tentez votre chance !</p>
 
 <div class="wheel-container">
@@ -195,49 +193,54 @@ button:disabled {
 </div>
 
 <button id="spinBtn">TOURNER LA ROUE</button>
-<p class="hint">Glissez votre doigt ou votre souris sur la roue pour la faire tourner.</p>
+
+<p class="hint">
+Glissez votre doigt ou votre souris sur la roue pour la faire tourner.
+</p>
 
 <div class="overlay" id="overlay">
   <div class="result">
-    <h2>Félicitations !</h2>
-    <p>Vous gagnez</p>
-    <strong id="prize"></strong>
+    <h2>FÉLICITATIONS !</h2>
+    <p id="prize"></p>
     <button id="closeBtn">SUPER !</button>
   </div>
 </div>
 
 <script>
+
 const canvas = document.getElementById("wheel");
 const ctx = canvas.getContext("2d");
 
+// 12 quartiers : chaque couleur apparaît 3 fois
+
 const gains = [
-  "Boîte de résistances",
-  "E-liquide",
-  "Goodie",
-  "Carte cadeau",
-  "3 pts de fidélité 50ml",
-  "5 pts de fidélité 10ml",
-  "Boîte de résistances",
-  "E-liquide",
-  "Goodie",
-  "Carte cadeau",
-  "3 pts de fidélité 50ml",
-  "5 pts de fidélité 10ml"
+  "NOIR",
+  "MARRON",
+  "VERT",
+  "ROUGE",
+  "NOIR",
+  "MARRON",
+  "VERT",
+  "ROUGE",
+  "NOIR",
+  "MARRON",
+  "VERT",
+  "ROUGE"
 ];
 
 const colors = [
   "#111111",
+  "#6a4c3f",
+  "#3d4a2f",
   "#510000",
-  "#153d00",
-  "#4c2306",
   "#111111",
+  "#6a4c3f",
+  "#3d4a2f",
   "#510000",
-  "#153d00",
-  "#4c2306",
   "#111111",
-  "#510000",
-  "#153d00",
-  "#4c2306"
+  "#6a4c3f",
+  "#3d4a2f",
+  "#510000"
 ];
 
 const total = gains.length;
@@ -253,9 +256,14 @@ const cx = 400;
 const cy = 400;
 const radius = 350;
 
+// DESSIN DE LA ROUE
+
 function drawWheel() {
+
   ctx.clearRect(0, 0, 800, 800);
+
   // Engrenage extérieur plein
+
   const teeth = 24;
   const innerRadius = 350;
   const outerRadius = 390;
@@ -263,9 +271,12 @@ function drawWheel() {
   ctx.beginPath();
 
   for (let i = 0; i < teeth * 4; i++) {
-    const angle = (i / (teeth * 4)) * Math.PI * 2 - Math.PI / 2;
+
+    const angle =
+      (i / (teeth * 4)) * Math.PI * 2 - Math.PI / 2;
 
     const step = i % 4;
+
     const r = (step === 1 || step === 2)
       ? outerRadius
       : innerRadius;
@@ -273,20 +284,24 @@ function drawWheel() {
     const x = cx + Math.cos(angle) * r;
     const y = cy + Math.sin(angle) * r;
 
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
   }
 
   ctx.closePath();
-
   ctx.fillStyle = "#737373";
   ctx.fill();
-
   ctx.strokeStyle = "#111111";
   ctx.lineWidth = 5;
   ctx.stroke();
 
+  // Dessin des 12 quartiers vides
+
   for (let i = 0; i < total; i++) {
+
     const start = rotation + i * slice - Math.PI / 2;
     const end = start + slice;
 
@@ -294,71 +309,57 @@ function drawWheel() {
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, start, end);
     ctx.closePath();
+
     ctx.fillStyle = colors[i];
     ctx.fill();
 
-    ctx.strokeStyle = "#fff";
+    ctx.strokeStyle = "#737373";
     ctx.lineWidth = 3;
     ctx.stroke();
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(start + slice / 2);
-
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 22px Arial";
-
-    const words = gains[i].split(" ");
-    const lines = [];
-    let line = "";
-
-    words.forEach(word => {
-      const test = line ? line + " " + word : word;
-      if (ctx.measureText(test).width > 175) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    });
-    if (line) lines.push(line);
-
-    const lineHeight = 27;
-    lines.forEach((text, index) => {
-      ctx.fillText(
-        text,
-        radius - 30,
-        (index - (lines.length - 1) / 2) * lineHeight
-      );
-    });
-
-    ctx.restore();
   }
+
+  // Contour intérieur
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = "#111111";
+  ctx.lineWidth = 3;
+  ctx.stroke();
 }
 
 drawWheel();
 
+// CALCUL DE LA POSITION DU DOIGT OU DE LA SOURIS
+
 function getPointerAngle(e) {
+
   const rect = canvas.getBoundingClientRect();
+
   const x = (e.clientX - rect.left) / rect.width * 800;
   const y = (e.clientY - rect.top) / rect.height * 800;
+
   return Math.atan2(y - cy, x - cx);
 }
 
+// GLISSER POUR TOURNER
+
 canvas.addEventListener("pointerdown", e => {
+
   if (spinning) return;
+
   dragging = true;
   velocity = 0;
   lastAngle = getPointerAngle(e);
+
   canvas.setPointerCapture(e.pointerId);
 });
 
 canvas.addEventListener("pointermove", e => {
+
   if (!dragging || spinning) return;
 
   const angle = getPointerAngle(e);
+
   let delta = angle - lastAngle;
 
   if (delta > Math.PI) delta -= Math.PI * 2;
@@ -372,7 +373,9 @@ canvas.addEventListener("pointermove", e => {
 });
 
 function stopDragging() {
+
   if (!dragging) return;
+
   dragging = false;
 
   if (Math.abs(velocity) > 0.008) {
@@ -383,13 +386,21 @@ function stopDragging() {
 canvas.addEventListener("pointerup", stopDragging);
 canvas.addEventListener("pointercancel", stopDragging);
 
+// BOUTON TOURNER LA ROUE
+
 const spinBtn = document.getElementById("spinBtn");
 
 spinBtn.addEventListener("click", () => {
-  if (!spinning) spin();
+
+  if (!spinning) {
+    spin();
+  }
 });
 
+// ANIMATION DE ROTATION
+
 function spin(initialVelocity = 0) {
+
   if (spinning) return;
 
   spinning = true;
@@ -399,7 +410,9 @@ function spin(initialVelocity = 0) {
     (Math.random() * 5 + 6) * Math.PI * 2;
 
   const startRotation = rotation;
+
   const direction = initialVelocity >= 0 ? 1 : -1;
+
   const targetRotation = startRotation +
     direction * extraRotation +
     (Math.random() * Math.PI * 2);
@@ -408,7 +421,11 @@ function spin(initialVelocity = 0) {
   const startTime = performance.now();
 
   function animate(now) {
-    const progress = Math.min((now - startTime) / duration, 1);
+
+    const progress = Math.min(
+      (now - startTime) / duration, 1
+    );
+
     const eased = 1 - Math.pow(1 - progress, 4);
 
     rotation = startRotation +
@@ -417,12 +434,18 @@ function spin(initialVelocity = 0) {
     drawWheel();
 
     if (progress < 1) {
+
       requestAnimationFrame(animate);
+
     } else {
+
       rotation = targetRotation;
+
       drawWheel();
+
       spinning = false;
       spinBtn.disabled = false;
+
       showPrize();
     }
   }
@@ -430,19 +453,33 @@ function spin(initialVelocity = 0) {
   requestAnimationFrame(animate);
 }
 
+// AFFICHAGE DU GAIN SELON LA COULEUR
+
 function showPrize() {
-  const normalized = ((-rotation % (Math.PI * 2)) +
-    Math.PI * 2) % (Math.PI * 2);
+
+  const normalized = (
+    (-rotation % (Math.PI * 2)) +
+    Math.PI * 2
+  ) % (Math.PI * 2);
 
   const index = Math.floor(normalized / slice) % total;
 
-  document.getElementById("prize").textContent = gains[index];
+  const color = gains[index];
+
+  document.getElementById("prize").textContent =
+    "VOUS REMPORTEZ LE LOT " + color + " !";
+
   document.getElementById("overlay").classList.add("active");
 }
 
+// FERMER LA FENÊTRE DE RÉSULTAT
+
 document.getElementById("closeBtn").addEventListener("click", () => {
+
   document.getElementById("overlay").classList.remove("active");
+
 });
+
 </script>
 
 </body>
